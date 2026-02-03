@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+
+  manhwas   Manhwa[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Manhwa {
+  id          String        @id @default(uuid())
+  title       String
+  slug        String        @unique
+  description String?
+  coverImage  String?
+  status      ManhwaStatus @default(ONGOING)
+
+  uploaderId  String
+  uploader    User          @relation(fields: [uploaderId], references: [id])
+
+  genres      ManhwaGenre[]
+  chapters    Chapter[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum ManhwaStatus {
+  ONGOING
+  COMPLETED
+}
+
+model Genre {
+  id      String   @id @default(uuid())
+  name    String   @unique
+
+  manhwas ManhwaGenre[]
+}
+
+model ManhwaGenre {
+  manhwaId String
+  genreId  String
+
+  manhwa Manhwa @relation(fields: [manhwaId], references: [id])
+  genre  Genre  @relation(fields: [genreId], references: [id])
+
+  @@id([manhwaId, genreId])
+}
+
+model Chapter {
+  id        String   @id @default(uuid())
+  number    Int
+  title     String?
+
+  manhwaId  String
+  manhwa    Manhwa   @relation(fields: [manhwaId], references: [id])
+
+  pages     Page[]
+
+  createdAt DateTime @default(now())
+}
+
+model Page {
+  id        String   @id @default(uuid())
+  imageUrl  String
+  order     Int
+
+  chapterId String
+  chapter   Chapter  @relation(fields: [chapterId], references: [id])
+}
